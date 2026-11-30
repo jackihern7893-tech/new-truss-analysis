@@ -2,7 +2,6 @@
 from __future__ import annotations
 
 import json
-import math
 from dataclasses import asdict, dataclass, field
 from typing import Dict, List
 
@@ -50,6 +49,7 @@ class Project:
     cases: List[LoadCase] = field(default_factory=lambda: [LoadCase("Case 1")])
     schema_version: int = SCHEMA_VERSION
 
+
 def example_project() -> Project:
     p = Project(title="Triangular benchmark", joints=[Joint("A",0,0),Joint("B",4,0),Joint("C",2,3)],
                 members=[Member("AB","A","B"),Member("AC","A","C"),Member("BC","B","C")],
@@ -57,8 +57,27 @@ def example_project() -> Project:
     p.cases=[LoadCase("Benchmark",[Load("P1","C",0,-12)])]
     return p
 
+
+def full_example_project() -> Project:
+    p = Project(
+        title="Determine force in member DG",
+        length_unit="m", force_unit="kN", precision=6,
+        joints=[Joint("A",0,0), Joint("B",0,1.5), Joint("C",2,0), Joint("D",4,2.5),
+                Joint("E",4,0), Joint("F",6,1.5), Joint("G",6,0), Joint("H",8,0)],
+        members=[Member("AB","A","B"), Member("AC","A","C"), Member("BC","B","C"),
+                 Member("BD","B","D"), Member("CD","C","D"), Member("CE","C","E"),
+                 Member("DE","D","E"), Member("DG","D","G"), Member("DF","D","F"),
+                 Member("EF","E","F"), Member("EG","E","G"), Member("FG","F","G"),
+                 Member("FH","F","H"), Member("GH","G","H")],
+        supports={"A":Support("A","pin",0), "H":Support("H","roller",90)},
+        cases=[LoadCase("Benchmark",[Load("LB","B",0,-55),Load("LE","E",0,-90),Load("LF","F",0,-45)])]
+    )
+    return p
+
+
 def blank_project() -> Project:
     return Project(title="Blank Truss")
+
 
 def from_dict(d: dict) -> Project:
     if d.get("schema_version") != SCHEMA_VERSION:
@@ -72,11 +91,14 @@ def from_dict(d: dict) -> Project:
     p.schema_version=SCHEMA_VERSION
     return p
 
+
 def to_dict(p: Project) -> dict:
     d=asdict(p); d["schema_version"]=SCHEMA_VERSION; return d
 
+
 def dumps(p: Project) -> str:
     return json.dumps(to_dict(p),indent=2,ensure_ascii=False)
+
 
 def loads(s: str) -> Project:
     return from_dict(json.loads(s))
@@ -93,7 +115,6 @@ def force_factor(unit: str) -> float:
     return _FORCE_FACTORS[unit]
 
 def normalize_project(p: Project):
-    """Return copied project with coordinates and forces in m and N."""
     lf=length_factor(p.length_unit); ff=force_factor(p.force_unit)
     q=Project(title=p.title,length_unit=p.length_unit,force_unit=p.force_unit,precision=p.precision,
               joints=[Joint(j.id,j.x*lf,j.y*lf) for j in p.joints],
